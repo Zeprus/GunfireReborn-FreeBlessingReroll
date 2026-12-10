@@ -3,8 +3,7 @@ import sys
 
 def _patch_module(module,
                   _costflag="_freeblessingreroll_cost_installed",
-                  _limitflag="_freeblessingreroll_limit_installed",
-                  _limit=999999):
+                  _countflag="_freeblessingreroll_count_installed"):
     try:
         cls = getattr(module, "CBenedictionNPC", None)
         if cls is None:
@@ -17,18 +16,17 @@ def _patch_module(module,
             cls.GetRefreshCost = _zero_refresh_cost
             setattr(cls, _costflag, True)
 
-        if not getattr(cls, _limitflag, False):
-            original_set_refresh_times = cls.SetRefreshTimes
+        if not getattr(cls, _countflag, False):
+            original_query = cls.Query
 
-            def _huge_refresh_times(self, iTimes,
-                                    _original=original_set_refresh_times,
-                                    _limit=_limit):
-                if iTimes > 0:
-                    iTimes = _limit
-                return _original(self, iTimes)
+            def _uncounted_refresh_query(self, key, default,
+                                         _original=original_query):
+                if key == "HeroRefreshTimes":
+                    return {}
+                return _original(self, key, default)
 
-            cls.SetRefreshTimes = _huge_refresh_times
-            setattr(cls, _limitflag, True)
+            cls.Query = _uncounted_refresh_query
+            setattr(cls, _countflag, True)
         return True
     except Exception:
         return False
